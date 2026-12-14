@@ -109,7 +109,25 @@
 
       host.appendChild(card);
     });
+    staggerCards();
   }
+
+  /* delay each card by its column inside its row, so a row pops in left to right */
+  function staggerCards() {
+    const cards = [...document.querySelectorAll(".work-grid .card")];
+    const rows = new Map();
+    cards.forEach((c) => {
+      const top = Math.round(c.getBoundingClientRect().top / 12) * 12;
+      if (!rows.has(top)) rows.set(top, []);
+      rows.get(top).push(c);
+    });
+    rows.forEach((list) => list.forEach((c, i) => c.style.setProperty("--d", i * 80 + "ms")));
+  }
+  let staggerTimer = null;
+  window.addEventListener("resize", () => {
+    clearTimeout(staggerTimer);
+    staggerTimer = setTimeout(staggerCards, 180);
+  });
 
   /* subtle 3D tilt that follows the pointer */
   function attachTilt(card) {
@@ -122,8 +140,8 @@
       raf = requestAnimationFrame(() => {
         raf = null;
         card.style.transform =
-          "perspective(900px) rotateX(" + (-py * 5).toFixed(2) + "deg) rotateY(" +
-          (px * 6).toFixed(2) + "deg) translateY(-6px)";
+          "perspective(900px) rotateX(" + (-py * 8).toFixed(2) + "deg) rotateY(" +
+          (px * 9).toFixed(2) + "deg) translateY(-9px) scale(1.012)";
       });
     });
     card.addEventListener("pointerleave", () => {
