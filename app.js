@@ -358,10 +358,15 @@
        band beneath it: the icons stay behind the name, the line and the buttons */
     function layout() {
       if (phone && portrait) {
-        const bandTop = portrait.getBoundingClientRect().bottom - hero.getBoundingClientRect().top - 46;
-        layer.style.top = Math.max(0, bandTop).toFixed(0) + "px";
+        const bandTop = Math.max(0, portrait.getBoundingClientRect().bottom - hero.getBoundingClientRect().top - 46);
+        const bandH = Math.min(hero.offsetHeight - bandTop, window.innerHeight - bandTop + 60);
+        layer.style.top = bandTop.toFixed(0) + "px";
+        layer.style.bottom = "auto";
+        layer.style.height = Math.max(240, bandH).toFixed(0) + "px";
       } else {
         layer.style.top = "";
+        layer.style.bottom = "";
+        layer.style.height = "";
       }
       travel = layer.offsetHeight + 140;
       layer.querySelectorAll(".rain-e").forEach((el) => el.style.setProperty("--travel", travel.toFixed(0) + "px"));
