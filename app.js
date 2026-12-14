@@ -339,6 +339,134 @@
     update();
   }
 
+
+  /* ---------------- emoji rain in the hero ---------------- */
+  function initRain() {
+    const hero = $(".hero");
+    const layer = $("#rain");
+    const btn = $("#rainBtn");
+    if (!hero || !layer || !btn || reduced) return;
+
+    /* his work: writing, video and travel carry the most weight */
+    const pool = ["\u270D\uFE0F","\u270D\uFE0F","\u270D\uFE0F","\uD83C\uDFAC","\uD83C\uDFAC","\u2708\uFE0F","\u2708\uFE0F","\uD83D\uDCF1","\uD83C\uDFA8","\uD83D\uDCA1"];
+    const phone = window.matchMedia("(max-width: 640px)").matches;
+    const count = phone ? 14 : 18;
+    const portrait = hero.querySelector(".portrait");
+    let travel = hero.offsetHeight + 140;
+
+    /* on a phone the portrait covers the top of the hero, so the rain falls in the
+       band beneath it: the icons stay behind the name, the line and the buttons */
+    function layout() {
+      if (phone && portrait) {
+        const bandTop = portrait.getBoundingClientRect().bottom - hero.getBoundingClientRect().top - 46;
+        layer.style.top = Math.max(0, bandTop).toFixed(0) + "px";
+      } else {
+        layer.style.top = "";
+      }
+      travel = layer.offsetHeight + 140;
+      layer.querySelectorAll(".rain-e").forEach((el) => el.style.setProperty("--travel", travel.toFixed(0) + "px"));
+    }
+
+    let audio = null, master = null, lastPop = -1;
+    function audioCtx() {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return null;
+      if (!audio) {
+        audio = new AC();
+        master = audio.createGain();
+        master.gain.value = 0.5;
+        master.connect(audio.destination);
+        const delay = audio.createDelay();
+        delay.delayTime.value = 0.085;
+        const fb = audio.createGain(); fb.gain.value = 0.22;
+        const wet = audio.createGain(); wet.gain.value = 0.16;
+        master.connect(delay); delay.connect(fb); fb.connect(delay);
+        delay.connect(wet); wet.connect(audio.destination);
+      }
+      if (audio.state === "suspended") audio.resume();
+      return audio;
+    }
+    function pop() {
+      const ac = audioCtx();
+      if (!ac) return;
+      const now = ac.currentTime;
+      if (now - lastPop < 0.05) return;
+      lastPop = now;
+      const o = ac.createOscillator(), g = ac.createGain();
+      o.type = "sine";
+      o.frequency.setValueAtTime(340, now);
+      o.frequency.exponentialRampToValueAtTime(880, now + 0.09);
+      g.gain.setValueAtTime(0.0001, now);
+      g.gain.exponentialRampToValueAtTime(0.16, now + 0.012);
+      g.gain.exponentialRampToValueAtTime(0.0001, now + 0.19);
+      o.connect(g); g.connect(master);
+      o.start(now); o.stop(now + 0.22);
+      const o2 = ac.createOscillator(), g2 = ac.createGain();
+      o2.type = "triangle";
+      o2.frequency.setValueAtTime(1760, now + 0.008);
+      o2.frequency.exponentialRampToValueAtTime(2500, now + 0.11);
+      g2.gain.setValueAtTime(0.0001, now + 0.008);
+      g2.gain.exponentialRampToValueAtTime(0.05, now + 0.03);
+      g2.gain.exponentialRampToValueAtTime(0.0001, now + 0.16);
+      o2.connect(g2); g2.connect(master);
+      o2.start(now + 0.008); o2.stop(now + 0.18);
+    }
+
+    function spawn(burstDelay) {
+      const el = document.createElement("span");
+      el.className = "rain-e";
+      const inner = document.createElement("span");
+      inner.className = "rain-e-in";
+      inner.textContent = pool[Math.floor(Math.random() * pool.length)];
+      el.appendChild(inner);
+      const dur = 9 + Math.random() * 7;
+      const delay = burstDelay != null ? burstDelay / 1000 : -Math.random() * dur;
+      el.style.setProperty("--x", (4 + Math.random() * 90).toFixed(2) + "%");
+      el.style.setProperty("--sz", ((phone ? 18 : 20) + Math.random() * (phone ? 10 : 15)).toFixed(1) + "px");
+      el.style.setProperty("--dur", dur.toFixed(2) + "s");
+      el.style.setProperty("--delay", delay.toFixed(2) + "s");
+      el.style.setProperty("--dx", (Math.random() * 90 - 45).toFixed(0) + "px");
+      el.style.setProperty("--spin", (Math.random() * 120 - 60).toFixed(0) + "deg");
+      el.style.setProperty("--op", (0.55 + Math.random() * 0.3).toFixed(2));
+      el.style.setProperty("--travel", travel.toFixed(0) + "px");
+      el.addEventListener("pointerdown", () => {
+        if (el.classList.contains("is-pop")) return;
+        el.classList.add("is-pop");
+        pop();
+        setTimeout(() => { el.remove(); spawn(); }, 380);
+      });
+      layer.appendChild(el);
+      return el;
+    }
+
+    function fill(burst) {
+      layer.textContent = "";
+      for (let i = 0; i < count; i++) {
+        spawn(burst ? i * 55 + Math.random() * 220 : null);
+      }
+    }
+
+    fill(false);
+    btn.addEventListener("click", () => { pop(); fill(true); });
+
+    if ("IntersectionObserver" in window) {
+      new IntersectionObserver((entries) => {
+        entries.forEach((en) => {
+          layer.classList.toggle("is-paused", !en.isIntersecting);
+          document.body.classList.toggle("hero-live", en.isIntersecting);
+        });
+      }, { threshold: 0.02 }).observe(hero);
+    }
+
+    layout();
+
+    let rt = null;
+    window.addEventListener("resize", () => {
+      clearTimeout(rt);
+      rt = setTimeout(layout, 200);
+    }, { passive: true });
+  }
+
   /* ---------------- go ---------------- */
   renderMarquee();
   renderAbout();
@@ -351,5 +479,6 @@
   bindDeck();
   bindScroll();
   bindReveal();
+  initRain();
   applyFilter();
 })();
