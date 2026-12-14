@@ -251,8 +251,14 @@ ul,ol{list-style:none}
   filter:drop-shadow(0 2px 8px rgba(0,0,0,.55));
   will-change:transform;
 }
-.rain-e-in{display:block;transition:transform .34s var(--pop),opacity .3s ease}
-.rain-e.is-pop .rain-e-in{transform:scale(1.95);opacity:0}
+.rain-e-in{display:block;transition:transform .4s var(--pop),opacity .34s ease}
+.rain-e.is-pop .rain-e-in{transform:scale(2.2);opacity:0}
+.rain-e.is-pop::after{
+  content:"";position:absolute;inset:-7px;border-radius:50%;pointer-events:none;
+  border:1.5px solid rgba(255,138,92,.9);
+  animation:popRing .52s cubic-bezier(.2,.8,.2,1) forwards;
+}
+@keyframes popRing{from{transform:scale(.45);opacity:.95}to{transform:scale(2.15);opacity:0}}
 @keyframes fall{
   0%{transform:translate3d(0,-80px,0) rotate(0deg);opacity:0}
   9%{opacity:var(--op,.65)}
